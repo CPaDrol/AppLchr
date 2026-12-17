@@ -45,7 +45,13 @@ public partial class MainWindow : Window
             Text = "Session Launcher",
             Visible = false,
         };
-        _trayIcon.Click += (_, _) => RestoreFromTray();
+        _trayIcon.MouseUp += (_, e) =>
+        {
+            if (e.Button == WinForms.MouseButtons.Left)
+            {
+                RestoreFromTray();
+            }
+        };
 
         var trayMenu = new WinForms.ContextMenuStrip();
         trayMenu.Items.Add("Afficher", null, (_, _) => RestoreFromTray());
