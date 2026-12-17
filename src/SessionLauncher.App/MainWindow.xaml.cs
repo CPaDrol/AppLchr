@@ -74,7 +74,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        await LaunchAsync(selected, "Tout lancer (" + selected.Count + " application(s)) ?");
+        await LaunchAsync(selected);
     }
 
     private async void BtnLaunchOne_Click(object sender, RoutedEventArgs e)
