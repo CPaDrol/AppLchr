@@ -341,7 +341,7 @@ public partial class MainWindow : Window
             });
         }
 
-        return WinForms.Icon.FromHandle(bitmap.GetHicon());
+        return Drw.Icon.FromHandle(bitmap.GetHicon());
     }
 
     protected override void OnClosed(EventArgs e)
