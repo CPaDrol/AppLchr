@@ -35,6 +35,9 @@
                   Style="{StaticResource ModernCheckBox}" Margin="0,18,0,0" />
         <CheckBox x:Name="ChkWatch" Content="Suivre les processus enfants lancés dans les premières secondes"
                   Style="{StaticResource ModernCheckBox}" Margin="0,8,0,0" />
+        <CheckBox x:Name="ChkBackground" Content="Lancer en arrière-plan (sans fenêtre visible)"
+                  Style="{StaticResource ModernCheckBox}" Margin="0,8,0,0"
+                  ToolTip="Démarre le processus avec sa fenêtre masquée. Certaines applications ignorent ce réglage et s'affichent quand même." />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
             <Button Content="Enregistrer" Style="{StaticResource PrimaryButton}"

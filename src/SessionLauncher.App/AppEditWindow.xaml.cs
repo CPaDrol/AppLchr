@@ -20,6 +20,7 @@ public partial class AppEditWindow : Window
         TxtWorkingDirectory.Text = app.WorkingDirectory;
         ChkEnabled.IsChecked = app.Enabled;
         ChkWatch.IsChecked = app.WatchChildren;
+        ChkBackground.IsChecked = app.LaunchInBackground;
     }
 
     private void BtnBrowse_Click(object sender, RoutedEventArgs e)
@@ -89,6 +90,7 @@ public partial class AppEditWindow : Window
         _app.WorkingDirectory = TxtWorkingDirectory.Text.Trim();
         _app.Enabled = ChkEnabled.IsChecked == true;
         _app.WatchChildren = ChkWatch.IsChecked == true;
+        _app.LaunchInBackground = ChkBackground.IsChecked == true;
 
         DialogResult = true;
     }

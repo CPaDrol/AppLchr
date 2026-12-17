@@ -28,6 +28,7 @@ public sealed class WindowsProcessRunner : IProcessRunner
             var startInfo = new ProcessStartInfo(app.ExecutablePath)
             {
                 UseShellExecute = true,
+                WindowStyle = app.LaunchInBackground ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Normal,
             };
 
             if (!string.IsNullOrWhiteSpace(app.Arguments))

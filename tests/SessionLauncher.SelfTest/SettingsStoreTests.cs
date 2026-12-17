@@ -77,6 +77,7 @@ public sealed class SettingsStoreTests : IDisposable
                     Arguments = "-silent",
                     Enabled = true,
                     WatchChildren = false,
+                    LaunchInBackground = true,
                 },
             },
         };
@@ -100,6 +101,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal("Steam", app.Name, "nom de l'application restitué");
         Assert.Equal("-silent", app.Arguments, "arguments restitués");
         Assert.True(!app.WatchChildren, "surveillance restituée");
+        Assert.True(app.LaunchInBackground, "lancement en arrière-plan restitué");
         Assert.True(loaded.Apps is null, "champ hérité non sérialisé");
     }
 

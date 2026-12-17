@@ -11,6 +11,7 @@ public sealed class AppEntry : INotifyPropertyChanged
     private string _workingDirectory = string.Empty;
     private bool _enabled = true;
     private bool _watchChildren = true;
+    private bool _launchInBackground;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -64,6 +65,12 @@ public sealed class AppEntry : INotifyPropertyChanged
         set => SetField(ref _watchChildren, value);
     }
 
+    public bool LaunchInBackground
+    {
+        get => _launchInBackground;
+        set => SetField(ref _launchInBackground, value);
+    }
+
     public string PathAndArguments => string.IsNullOrWhiteSpace(Arguments)
         ? ExecutablePath
         : ExecutablePath + "   —   " + Arguments;
@@ -77,6 +84,7 @@ public sealed class AppEntry : INotifyPropertyChanged
         WorkingDirectory = WorkingDirectory,
         Enabled = Enabled,
         WatchChildren = WatchChildren,
+        LaunchInBackground = LaunchInBackground,
     };
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
