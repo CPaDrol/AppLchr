@@ -34,20 +34,23 @@ public sealed class SettingsStore
 
     public AppSettings Load()
     {
+        AppSettings? settings = null;
         try
         {
-            if (!File.Exists(_settingsPath))
+            if (File.Exists(_settingsPath))
             {
-                return new AppSettings();
+                using var stream = File.OpenRead(_settingsPath);
+                settings = JsonSerializer.Deserialize<AppSettings>(stream, SerializerOptions);
             }
-
-            using var stream = File.OpenRead(_settingsPath);
-            return JsonSerializer.Deserialize<AppSettings>(stream, SerializerOptions) ?? new AppSettings();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            return new AppSettings();
+            settings = null;
         }
+
+        settings ??= new AppSettings();
+        settings.EnsureDefaults();
+        return settings;
     }
 
     public void Save(AppSettings settings)

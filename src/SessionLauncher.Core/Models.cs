@@ -97,10 +97,53 @@ public sealed class AppEntry : INotifyPropertyChanged
     }
 }
 
+public sealed class Profile : INotifyPropertyChanged
+{
+    private string _name = string.Empty;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public string Name
+    {
+        get => _name;
+        set => SetField(ref _name, value);
+    }
+
+    public List<AppEntry> Apps { get; set; } = new();
+
+    public Profile Clone() => new()
+    {
+        Id = Id,
+        Name = Name,
+        Apps = Apps.Select(a => a.Clone()).ToList(),
+    };
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+        {
+            return false;
+        }
+
+        field = value;
+        OnPropertyChanged(propertyName);
+        return true;
+    }
+}
+
 public sealed class AppSettings
 {
     public const int MinLaunchDelayMs = 0;
     public const int MaxLaunchDelayMs = 60000;
+
+    public static readonly string[] DefaultProfileNames = { "Travail", "Jeu", "Autre" };
 
     private int _launchDelayMs = 1500;
 
@@ -118,12 +161,46 @@ public sealed class AppSettings
         set => _childWatchSeconds = Math.Clamp(value, 0, 120);
     }
 
-    public List<AppEntry> Apps { get; set; } = new();
+    public List<Profile> Profiles { get; set; } = new();
+
+    public Guid? ActiveProfileId { get; set; }
+
+    public List<AppEntry>? Apps { get; set; }
+
+    public Profile? ActiveProfile =>
+        Profiles.FirstOrDefault(p => p.Id == ActiveProfileId) ?? Profiles.FirstOrDefault();
+
+    public void EnsureDefaults()
+    {
+        if (Profiles.Count == 0)
+        {
+            if (Apps is { Count: > 0 })
+            {
+                Profiles.Add(new Profile { Name = "Général", Apps = Apps });
+            }
+            else
+            {
+                foreach (var name in DefaultProfileNames)
+                {
+                    Profiles.Add(new Profile { Name = name });
+                }
+            }
+        }
+
+        if (ActiveProfileId is null || Profiles.All(p => p.Id != ActiveProfileId))
+        {
+            ActiveProfileId = Profiles[0].Id;
+        }
+
+        Apps = null;
+    }
 
     public AppSettings Clone() => new()
     {
         LaunchDelayMs = LaunchDelayMs,
         ChildWatchSeconds = ChildWatchSeconds,
-        Apps = Apps.Select(a => a.Clone()).ToList(),
+        Profiles = Profiles.Select(p => p.Clone()).ToList(),
+        ActiveProfileId = ActiveProfileId,
+        Apps = Apps?.Select(a => a.Clone()).ToList(),
     };
 }

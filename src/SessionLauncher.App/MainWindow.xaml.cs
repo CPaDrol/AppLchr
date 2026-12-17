@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private AppSettings _settings = new();
     private SessionManager? _session;
     private bool _busy;
+    private bool _loadingProfiles;
 
     private Point _dragStartPoint;
     private AppEntry? _dragItem;
@@ -32,10 +33,8 @@ public partial class MainWindow : Window
         DataContext = this;
 
         _settings = _store.Load();
-        foreach (var app in _settings.Apps)
-        {
-            Apps.Add(app);
-        }
+        RefreshProfileItems();
+        ReloadAppsFromProfile();
 
         TxtDelay.Text = _settings.LaunchDelayMs.ToString();
         UpdateStatus();
@@ -43,14 +42,14 @@ public partial class MainWindow : Window
 
     private async void BtnLaunchAll_Click(object sender, RoutedEventArgs e)
     {
-        var selected = Apps.Where(a => a.Enabled).ToList();
+        var selected = CurrentProfile().Apps.Where(a => a.Enabled).ToList();
         if (selected.Count == 0)
         {
-            ShowInfo("Aucune application cochée. Cochez au moins une application ou ajoutez-en une.");
+            ShowInfo("Aucune application cochée dans le profil « " + CurrentProfile().Name + " ». Cochez au moins une application ou ajoutez-en une.");
             return;
         }
 
-        await LaunchAsync(selected, "Tout lancer (" + selected.Count + " application(s)) ?");
+        await LaunchAsync(selected, "Lancer le profil « " + CurrentProfile().Name + " » (" + selected.Count + " application(s)) ?");
     }
 
     private async void BtnLaunchOne_Click(object sender, RoutedEventArgs e)
@@ -242,6 +241,127 @@ public partial class MainWindow : Window
         }
     }
 
+    private Profile CurrentProfile()
+    {
+        var profile = _settings.Profiles.FirstOrDefault(p => p.Id == (CmbProfiles.SelectedValue as Guid?))
+            ?? _settings.ActiveProfile;
+        if (profile is null)
+        {
+            profile = new Profile { Name = "Général" };
+            _settings.Profiles.Add(profile);
+            _settings.ActiveProfileId = profile.Id;
+            RefreshProfileItems();
+        }
+
+        return profile;
+    }
+
+    private void RefreshProfileItems()
+    {
+        _loadingProfiles = true;
+        CmbProfiles.ItemsSource = null;
+        CmbProfiles.ItemsSource = _settings.Profiles;
+        CmbProfiles.SelectedValue = _settings.ActiveProfileId;
+        _loadingProfiles = false;
+    }
+
+    private void ReloadAppsFromProfile()
+    {
+        Apps.Clear();
+        foreach (var app in CurrentProfile().Apps)
+        {
+            Apps.Add(app);
+        }
+
+        if (!_busy)
+        {
+            BtnLaunchAll.IsEnabled = Apps.Any(a => a.Enabled);
+        }
+    }
+
+    private void CmbProfiles_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loadingProfiles)
+        {
+            return;
+        }
+
+        if (CmbProfiles.SelectedValue is Guid id)
+        {
+            _settings.ActiveProfileId = id;
+            SaveSettings();
+        }
+
+        ReloadAppsFromProfile();
+    }
+
+    private void BtnAddProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        var dialog = new ProfileNameWindow("Nouveau profil", "Nouveau profil") { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            var profile = new Profile { Name = dialog.ProfileName };
+            _settings.Profiles.Add(profile);
+            _settings.ActiveProfileId = profile.Id;
+            RefreshProfileItems();
+            SaveSettings();
+            ReloadAppsFromProfile();
+        }
+    }
+
+    private void BtnRenameProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        var profile = CurrentProfile();
+        var dialog = new ProfileNameWindow("Renommer le profil", profile.Name) { Owner = this };
+        if (dialog.ShowDialog() == true)
+        {
+            profile.Name = dialog.ProfileName;
+            SaveSettings();
+            UpdateStatus();
+        }
+    }
+
+    private void BtnDeleteProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        var profile = CurrentProfile();
+        if (MessageBox.Show(
+                this,
+                "Supprimer le profil « " + profile.Name + " » et sa liste d'applications ?\n" +
+                "Les applications déjà lancées restent fermables via « Tout fermer ».",
+                "Supprimer le profil",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        _settings.Profiles.Remove(profile);
+        if (_settings.Profiles.Count == 0)
+        {
+            _settings.Profiles.Add(new Profile { Name = "Général" });
+        }
+
+        _settings.ActiveProfileId = _settings.Profiles[0].Id;
+        RefreshProfileItems();
+        SaveSettings();
+        ReloadAppsFromProfile();
+    }
+
     private void TxtDelay_LostFocus(object sender, RoutedEventArgs e)
     {
         if (int.TryParse(TxtDelay.Text, out var delay))
@@ -399,7 +519,9 @@ public partial class MainWindow : Window
 
     private AppSettings CurrentSettings()
     {
-        _settings.Apps = Apps.ToList();
+        var profile = CurrentProfile();
+        profile.Apps = Apps.ToList();
+        _settings.ActiveProfileId = profile.Id;
         return _settings;
     }
 
@@ -407,7 +529,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            _settings.Apps = Apps.ToList();
+            var profile = CurrentProfile();
+            profile.Apps = Apps.ToList();
+            _settings.ActiveProfileId = profile.Id;
             _store.Save(_settings);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -425,9 +549,10 @@ public partial class MainWindow : Window
         }
         else
         {
+            var profile = CurrentProfile();
             StatusText.Text = Apps.Count == 0
-                ? "Prêt. Ajoutez vos applications avec « Ajouter »."
-                : "Prêt.";
+                ? "Profil « " + profile.Name + " » : vide. Ajoutez vos applications avec « Ajouter »."
+                : "Prêt — profil « " + profile.Name + " » : " + Apps.Count + " application(s).";
             StatusDot.Fill = (Brush)FindResource("BrushSubText");
         }
     }

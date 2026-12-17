@@ -1,0 +1,23 @@
+<Window x:Class="SessionLauncher.App.ProfileNameWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Profil"
+        Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BrushWindow}"
+        FontFamily="Segoe UI" FontSize="14">
+
+    <StackPanel Margin="24">
+        <TextBlock x:Name="LblTitle" Text="Nom du profil"
+                   Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+        <TextBox x:Name="TxtName" Style="{StaticResource ModernTextBox}" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+            <Button Content="Enregistrer" Style="{StaticResource PrimaryButton}"
+                    IsDefault="True" MinWidth="120" Click="BtnOk_Click" />
+            <Button Content="Annuler" Style="{StaticResource ModernButton}"
+                    IsCancel="True" MinWidth="110" Margin="10,0,0,0" />
+        </StackPanel>
+    </StackPanel>
+</Window>

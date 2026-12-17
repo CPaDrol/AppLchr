@@ -20,15 +20,32 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
             <TextBlock Text="Session Launcher"
                        FontSize="26" FontWeight="SemiBold"
                        Foreground="{StaticResource BrushText}" />
             <TextBlock Text="Lancez toutes vos applications en un clic, refermez-les tout aussi simplement."
                        Foreground="{StaticResource BrushSubText}" Margin="0,4,0,0" />
+            <DockPanel Margin="0,14,0,0" LastChildFill="False">
+                <TextBlock Text="Profil :" VerticalAlignment="Center"
+                           Foreground="{StaticResource BrushSubText}" Margin="0,0,8,0" />
+                <ComboBox x:Name="CmbProfiles" Width="220"
+                          Style="{StaticResource ModernComboBox}"
+                          DisplayMemberPath="Name" SelectedValuePath="Id"
+                          SelectionChanged="CmbProfiles_SelectionChanged" />
+                <Button Style="{StaticResource IconButton}" Content="＋" Margin="8,0,0,0"
+                        Click="BtnAddProfile_Click" ToolTip="Nouveau profil" />
+                <Button Style="{StaticResource IconButton}" Content="✎"
+                        Click="BtnRenameProfile_Click" ToolTip="Renommer le profil" />
+                <Button Style="{StaticResource IconButton}" Content="✕"
+                        Click="BtnDeleteProfile_Click" ToolTip="Supprimer le profil" />
+                <TextBlock Text="Le profil choisi détermine la liste ci-dessous et « Lancer tout »."
+                           VerticalAlignment="Center" Margin="16,0,0,0" FontSize="12"
+                           Foreground="{StaticResource BrushSubText}" />
+            </DockPanel>
         </StackPanel>
 
-        <WrapPanel Grid.Row="1" Margin="0,0,0,16">
+        <WrapPanel Grid.Row="1" Margin="0,4,0,16">
             <Button x:Name="BtnLaunchAll" Style="{StaticResource PrimaryButton}"
                     Click="BtnLaunchAll_Click" Margin="0,0,10,6" MinWidth="150">
                 Lancer tout
