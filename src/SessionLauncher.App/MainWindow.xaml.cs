@@ -324,7 +324,7 @@ public partial class MainWindow : Window
         Activate();
     }
 
-    private static WinForms.Icon CreateTrayIcon()
+    private static Drw.Icon CreateTrayIcon()
     {
         using var bitmap = new Drw.Bitmap(32, 32);
         using (var graphics = Drw.Graphics.FromImage(bitmap))
