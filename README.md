@@ -12,6 +12,9 @@ les applications lancées ainsi que leurs processus liés.
   enfants** (les processus « liés » sont détectés pendant les premières secondes
   après le lancement, puis à la fermeture via l'arbre de processus).
 - **Réordonnancement** : glisser-déposer d'une ligne, ou boutons ▲ / ▼.
+- **Zone de notification** : après le lancement, la fenêtre se réduit automatiquement
+  près de l'horloge (info-bulle avec le nombre de processus suivis). Un clic sur
+  l'icône réaffiche la fenêtre ; menu contextuel : Afficher, Tout fermer, Quitter.
 - **Par application** : lancement individuel (▶), modification (✎), suppression (✕),
   case à cocher pour l'inclure ou non dans « Lancer tout »,
   et option **« Lancer en arrière-plan »** (le processus démarre avec sa fenêtre
@@ -42,10 +45,13 @@ puis « Exécuter quand même ».
    (nom, chemin de l'exécutable, arguments et dossier de travail facultatifs).
 2. Cocher les applications à lancer ensemble, ajuster l'ordre et le délai.
    La liste est enregistrée automatiquement (ou via le bouton **Enregistrer**).
-3. Cliquer sur **Lancer tout** : les applications démarrent l'une après l'autre.
-4. À la fin de votre activité, cliquer sur **Tout fermer** : chaque application lancée
-   et ses processus liés sont refermés. La fermeture est également proposée
-   automatiquement à la sortie du programme si une session est encore active.
+3. Cliquer sur **Lancer tout** : les applications démarrent l'une après l'autre
+   (sans confirmation), puis la fenêtre se réduit dans la zone de notification.
+4. À la fin de votre activité, cliquer sur **Tout fermer** (bouton ou menu de
+   l'icône de notification, après confirmation) : chaque application lancée
+   et ses processus liés sont refermés, et la fenêtre se réaffiche. La fermeture
+   est également proposée automatiquement à la sortie du programme si une session
+   est encore active.
 
 ## Fichier de configuration
 

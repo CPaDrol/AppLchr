@@ -1,6 +1,10 @@
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -8,6 +12,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 using SessionLauncher.Core;
+using WinForms = System.Windows.Forms;
+using Drw = System.Drawing;
 
 namespace SessionLauncher.App;
 
@@ -17,6 +23,7 @@ public partial class MainWindow : Window
 
     private readonly SettingsStore _store = new();
     private readonly WindowsProcessRunner _runner = new();
+    private readonly WinForms.NotifyIcon _trayIcon;
     private AppSettings _settings = new();
     private SessionManager? _session;
     private bool _busy;
@@ -31,6 +38,21 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = this;
+
+        _trayIcon = new WinForms.NotifyIcon
+        {
+            Icon = CreateTrayIcon(),
+            Text = "Session Launcher",
+            Visible = false,
+        };
+        _trayIcon.Click += (_, _) => RestoreFromTray();
+
+        var trayMenu = new WinForms.ContextMenuStrip();
+        trayMenu.Items.Add("Afficher", null, (_, _) => RestoreFromTray());
+        trayMenu.Items.Add("Tout fermer", null, async (_, _) => await KillSessionAsync());
+        trayMenu.Items.Add(new WinForms.ToolStripSeparator());
+        trayMenu.Items.Add("Quitter", null, (_, _) => Close());
+        _trayIcon.ContextMenuStrip = trayMenu;
 
         _settings = _store.Load();
         foreach (var app in _settings.Apps)
@@ -62,17 +84,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        await LaunchAsync(new List<AppEntry> { app }, "Lancer « " + app.Name + " » ?");
+        await LaunchAsync(new List<AppEntry> { app });
     }
 
-    private async Task LaunchAsync(IReadOnlyList<AppEntry> apps, string confirmTitle)
+    private async Task LaunchAsync(IReadOnlyList<AppEntry> apps)
     {
         if (_busy)
-        {
-            return;
-        }
-
-        if (MessageBox.Show(this, confirmTitle, "Confirmation", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
         }
@@ -94,6 +111,7 @@ public partial class MainWindow : Window
             await Task.Run(() => session.StartSession(apps, settings, progress));
             StatusText.Text = $"Session active : {session.TrackedProcessCount} processus suivi(s).";
             StatusDot.Fill = (Brush)FindResource("BrushSuccess");
+            MinimizeToTray();
         }
         catch (Exception ex)
         {
@@ -106,6 +124,11 @@ public partial class MainWindow : Window
     }
 
     private async void BtnKillAll_Click(object sender, RoutedEventArgs e)
+    {
+        await KillSessionAsync();
+    }
+
+    private async Task KillSessionAsync()
     {
         if (_session is not { IsSessionActive: true })
         {
@@ -163,6 +186,10 @@ public partial class MainWindow : Window
         finally
         {
             SetBusy(false);
+            if (!IsVisible)
+            {
+                RestoreFromTray();
+            }
         }
     }
 
@@ -274,6 +301,54 @@ public partial class MainWindow : Window
 
         TxtDelay.Text = _settings.LaunchDelayMs.ToString();
         SaveSettings();
+    }
+
+    private void MinimizeToTray()
+    {
+        _trayIcon.Text = _session is { IsSessionActive: true }
+            ? "Session Launcher — " + _session.TrackedProcessCount + " processus suivi(s)"
+            : "Session Launcher";
+        _trayIcon.Visible = true;
+        Hide();
+    }
+
+    private void RestoreFromTray()
+    {
+        _trayIcon.Visible = false;
+        Show();
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
+    }
+
+    private static WinForms.Icon CreateTrayIcon()
+    {
+        using var bitmap = new Drw.Bitmap(32, 32);
+        using (var graphics = Drw.Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Drw.Color.Transparent);
+            using var circle = new Drw.SolidBrush(Drw.Color.FromArgb(79, 140, 255));
+            graphics.FillEllipse(circle, 1, 1, 30, 30);
+            using var triangle = new Drw.SolidBrush(Drw.Color.White);
+            graphics.FillPolygon(triangle, new[]
+            {
+                new Drw.PointF(12f, 9f),
+                new Drw.PointF(24f, 16f),
+                new Drw.PointF(12f, 23f),
+            });
+        }
+
+        return WinForms.Icon.FromHandle(bitmap.GetHicon());
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _trayIcon.Visible = false;
+        _trayIcon.Dispose();
+        base.OnClosed(e);
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
