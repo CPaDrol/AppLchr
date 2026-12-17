@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using Microsoft.Win32;
 using SessionLauncher.Core;
 
 namespace SessionLauncher.App;

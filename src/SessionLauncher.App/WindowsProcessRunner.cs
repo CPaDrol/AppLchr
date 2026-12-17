@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Management;
 using System.Security;
 using SessionLauncher.Core;
