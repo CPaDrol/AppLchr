@@ -6,10 +6,8 @@ les applications lancées ainsi que leurs processus liés.
 
 ## Fonctionnalités
 
-- **Profils** : plusieurs listes indépendantes (Travail, Jeu, Autre…) ; créez,
-  renommez ou supprimez un profil, et lancez celui que vous voulez quand vous voulez.
-- **Lancer tout** : démarre, l'une après l'autre, toutes les applications cochées
-  du profil actif, avec un délai réglable entre chaque lancement.
+- **Lancer tout** : démarre, l'une après l'autre, toutes les applications cochées,
+  avec un délai réglable entre chaque lancement.
 - **Tout fermer** : referme chaque application lancée et **tous ses processus
   enfants** (les processus « liés » sont détectés pendant les premières secondes
   après le lancement, puis à la fermeture via l'arbre de processus).
@@ -21,6 +19,8 @@ les applications lancées ainsi que leurs processus liés.
 - **Portabilité** : un seul fichier `SessionLauncher.exe`, sans installation ;
   la configuration est enregistrée dans `session-launcher.json`, à côté de l'exécutable
   (ou dans `%APPDATA%\SessionLauncher\` si le dossier n'est pas accessible en écriture).
+  **Un dossier = un lanceur** : copiez l'exe dans plusieurs dossiers pour disposer
+  de plusieurs listes indépendantes (une par activité), chacune avec sa propre session.
 
 ## Télécharger le programme
 
@@ -38,18 +38,14 @@ puis « Exécuter quand même ».
 
 ## Utilisation
 
-1. Choisir ou créer un **profil** (barre en haut : ＋ nouveau profil, ✎ renommer,
-   ✕ supprimer). Trois profils sont créés au premier démarrage : Travail, Jeu, Autre.
-2. Cliquer sur **Ajouter** pour déclarer chaque application du profil
+1. Cliquer sur **Ajouter** pour déclarer chaque application
    (nom, chemin de l'exécutable, arguments et dossier de travail facultatifs).
-3. Cocher les applications à lancer ensemble, ajuster l'ordre et le délai.
-4. Cliquer sur **Lancer tout** : les applications du profil démarrent l'une après l'autre.
-5. À la fin de votre activité, cliquer sur **Tout fermer** : chaque application lancée
-   (tous profils confondus) et ses processus liés sont refermés. La fermeture est
-   également proposée à la sortie du programme si une session est encore active.
-
-Changer de profil dans la liste déroulante affiche sa propre liste d'applications ;
-les réglages (ordre, cases cochées, délai) sont conservés par profil.
+2. Cocher les applications à lancer ensemble, ajuster l'ordre et le délai.
+   La liste est enregistrée automatiquement (ou via le bouton **Enregistrer**).
+3. Cliquer sur **Lancer tout** : les applications démarrent l'une après l'autre.
+4. À la fin de votre activité, cliquer sur **Tout fermer** : chaque application lancée
+   et ses processus liés sont refermés. La fermeture est également proposée
+   automatiquement à la sortie du programme si une session est encore active.
 
 ## Fichier de configuration
 
@@ -59,32 +55,24 @@ les réglages (ordre, cases cochées, délai) sont conservés par profil.
 {
   "LaunchDelayMs": 1500,
   "ChildWatchSeconds": 10,
-  "ActiveProfileId": "…",
-  "Profiles": [
+  "Apps": [
     {
       "Id": "…",
-      "Name": "Travail",
-      "Apps": [
-        {
-          "Id": "…",
-          "Name": "Navigateur",
-          "ExecutablePath": "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
-          "Arguments": "",
-          "WorkingDirectory": "",
-          "Enabled": true,
-          "WatchChildren": true,
-          "LaunchInBackground": false
-        }
-      ]
-    },
-    { "Id": "…", "Name": "Jeu", "Apps": [] },
-    { "Id": "…", "Name": "Autre", "Apps": [] }
+      "Name": "Navigateur",
+      "ExecutablePath": "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
+      "Arguments": "",
+      "WorkingDirectory": "",
+      "Enabled": true,
+      "WatchChildren": true,
+      "LaunchInBackground": false
+    }
   ]
 }
 ```
 
-Un ancien fichier de configuration sans profils (champ `Apps` à plat) est migré
-automatiquement vers un profil unique « Général » au premier démarrage.
+Les anciens fichiers de configuration (version 1.0 à plat ou version 1.1 avec
+profils) sont migrés automatiquement : la version 1.2 utilise la liste des
+applications du profil qui était actif.
 
 - `LaunchDelayMs` : délai (ms) entre deux lancements.
 - `ChildWatchSeconds` : durée (s) de détection des processus enfants après chaque

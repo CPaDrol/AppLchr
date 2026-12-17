@@ -34,23 +34,74 @@ public sealed class SettingsStore
 
     public AppSettings Load()
     {
-        AppSettings? settings = null;
         try
         {
-            if (File.Exists(_settingsPath))
+            if (!File.Exists(_settingsPath))
             {
-                using var stream = File.OpenRead(_settingsPath);
-                settings = JsonSerializer.Deserialize<AppSettings>(stream, SerializerOptions);
+                return new AppSettings();
             }
+
+            using var stream = File.OpenRead(_settingsPath);
+            var stored = JsonSerializer.Deserialize<StoredSettings>(stream, SerializerOptions);
+            if (stored is null)
+            {
+                return new AppSettings();
+            }
+
+            if (stored.Apps is { Count: > 0 })
+            {
+                return new AppSettings
+                {
+                    LaunchDelayMs = stored.LaunchDelayMs,
+                    ChildWatchSeconds = stored.ChildWatchSeconds,
+                    Apps = stored.Apps,
+                };
+            }
+
+            var activeProfile = stored.Profiles.FirstOrDefault(p => p.Id == stored.ActiveProfileId)
+                ?? stored.Profiles.FirstOrDefault();
+            if (activeProfile is not null)
+            {
+                return new AppSettings
+                {
+                    LaunchDelayMs = stored.LaunchDelayMs,
+                    ChildWatchSeconds = stored.ChildWatchSeconds,
+                    Apps = activeProfile.Apps,
+                };
+            }
+
+            return new AppSettings
+            {
+                LaunchDelayMs = stored.LaunchDelayMs,
+                ChildWatchSeconds = stored.ChildWatchSeconds,
+            };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            settings = null;
+            return new AppSettings();
         }
+    }
 
-        settings ??= new AppSettings();
-        settings.EnsureDefaults();
-        return settings;
+    private sealed class StoredSettings
+    {
+        public int LaunchDelayMs { get; set; }
+
+        public int ChildWatchSeconds { get; set; }
+
+        public List<AppEntry>? Apps { get; set; }
+
+        public Guid? ActiveProfileId { get; set; }
+
+        public List<ProfileSnapshot> Profiles { get; set; } = new();
+    }
+
+    private sealed class ProfileSnapshot
+    {
+        public Guid Id { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public List<AppEntry> Apps { get; set; } = new();
     }
 
     public void Save(AppSettings settings)

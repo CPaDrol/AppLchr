@@ -14,26 +14,24 @@ public sealed class SettingsStoreTests : IDisposable
     public void Run()
     {
         Directory.CreateDirectory(_directory);
-        LoadMissingFileReturnsDefaultProfiles();
-        LegacyFileIsMigratedToGeneralProfile();
-        SaveThenLoadRoundTripsProfiles();
+        LoadMissingFileReturnsDefaultSettings();
+        FlatFileLoads();
+        ProfilesFileIsMigratedToActiveProfileApps();
+        SaveThenLoadRoundTripsAllFields();
         LoadCorruptedFileReturnsDefaultSettings();
         LaunchDelayMsIsClampedToValidRange();
     }
 
-    private void LoadMissingFileReturnsDefaultProfiles()
+    private void LoadMissingFileReturnsDefaultSettings()
     {
         var settings = new SettingsStore(SettingsPath).Load();
 
-        Assert.Equal(3, settings.Profiles.Count, "trois profils par défaut");
-        Assert.Equal("Travail", settings.Profiles[0].Name, "premier profil Travail");
-        Assert.Equal("Jeu", settings.Profiles[1].Name, "second profil Jeu");
-        Assert.Equal("Autre", settings.Profiles[2].Name, "troisième profil Autre");
-        Assert.Equal(settings.Profiles[0].Id, settings.ActiveProfileId, "profil actif défini");
-        Assert.True(settings.ActiveProfile is not null, "profil actif accessible");
+        Assert.Equal(0, settings.Apps.Count, "liste vide par défaut");
+        Assert.Equal(1500, settings.LaunchDelayMs, "délai par défaut");
+        Assert.Equal(10, settings.ChildWatchSeconds, "surveillance par défaut");
     }
 
-    private void LegacyFileIsMigratedToGeneralProfile()
+    private void FlatFileLoads()
     {
         File.WriteAllText(SettingsPath, """
         {
@@ -43,10 +41,7 @@ public sealed class SettingsStoreTests : IDisposable
               "Id": "11111111-1111-1111-1111-111111111111",
               "Name": "Navigateur",
               "ExecutablePath": "C:\\Program Files\\Firefox\\firefox.exe",
-              "Arguments": "",
-              "WorkingDirectory": "",
-              "Enabled": true,
-              "WatchChildren": true
+              "Enabled": true
             }
           ]
         }
@@ -54,20 +49,50 @@ public sealed class SettingsStoreTests : IDisposable
 
         var settings = new SettingsStore(SettingsPath).Load();
 
-        Assert.Equal(1, settings.Profiles.Count, "un seul profil après migration");
-        Assert.Equal("Général", settings.Profiles[0].Name, "profil migré nommé Général");
         Assert.Equal(2500, settings.LaunchDelayMs, "délai conservé");
-        var app = AssertSingle(settings.Profiles[0].Apps, "application migrée");
-        Assert.Equal("Navigateur", app.Name, "nom de l'application migrée");
-        Assert.True(settings.ActiveProfileId == settings.Profiles[0].Id, "profil migré actif");
+        Assert.Equal(1, settings.Apps.Count, "application chargée");
+        Assert.Equal("Navigateur", settings.Apps[0].Name, "nom de l'application");
     }
 
-    private void SaveThenLoadRoundTripsProfiles()
+    private void ProfilesFileIsMigratedToActiveProfileApps()
+    {
+        File.WriteAllText(SettingsPath, """
+        {
+          "LaunchDelayMs": 3000,
+          "ActiveProfileId": "22222222-2222-2222-2222-222222222222",
+          "Profiles": [
+            {
+              "Id": "11111111-1111-1111-1111-111111111111",
+              "Name": "Travail",
+              "Apps": [
+                { "Id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "Name": "Bloc-notes", "ExecutablePath": "C:\\Windows\\notepad.exe" }
+              ]
+            },
+            {
+              "Id": "22222222-2222-2222-2222-222222222222",
+              "Name": "Jeu",
+              "Apps": [
+                { "Id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "Name": "Steam", "ExecutablePath": "C:\\Steam\\steam.exe" }
+              ]
+            }
+          ]
+        }
+        """);
+
+        var settings = new SettingsStore(SettingsPath).Load();
+
+        Assert.Equal(3000, settings.LaunchDelayMs, "délai conservé");
+        Assert.Equal(1, settings.Apps.Count, "applications du profil actif uniquement");
+        Assert.Equal("Steam", settings.Apps[0].Name, "profil actif = Jeu");
+    }
+
+    private void SaveThenLoadRoundTripsAllFields()
     {
         var store = new SettingsStore(SettingsPath);
-        var profileJeu = new Profile
+        var settings = new AppSettings
         {
-            Name = "Jeu",
+            LaunchDelayMs = 3000,
+            ChildWatchSeconds = 20,
             Apps =
             {
                 new AppEntry
@@ -81,28 +106,20 @@ public sealed class SettingsStoreTests : IDisposable
                 },
             },
         };
-        var settings = new AppSettings
-        {
-            LaunchDelayMs = 3000,
-            ChildWatchSeconds = 20,
-            Profiles = { profileJeu, new Profile { Name = "Travail" } },
-            ActiveProfileId = profileJeu.Id,
-        };
 
         store.Save(settings);
         var loaded = new SettingsStore(SettingsPath).Load();
 
         Assert.Equal(3000, loaded.LaunchDelayMs, "délai restitué");
         Assert.Equal(20, loaded.ChildWatchSeconds, "durée de surveillance restituée");
-        Assert.Equal(2, loaded.Profiles.Count, "deux profils restitués");
-        Assert.Equal("Jeu", loaded.Profiles[0].Name, "nom du profil restitué");
-        Assert.Equal(profileJeu.Id, loaded.ActiveProfileId, "profil actif restitué");
-        var app = AssertSingle(loaded.Profiles[0].Apps, "application restituée");
-        Assert.Equal("Steam", app.Name, "nom de l'application restitué");
+        Assert.Equal(1, loaded.Apps.Count, "application restituée");
+        var app = loaded.Apps[0];
+        Assert.Equal("Steam", app.Name, "nom restitué");
+        Assert.Equal(@"C:\Program Files (x86)\Steam\steam.exe", app.ExecutablePath, "chemin restitué");
         Assert.Equal("-silent", app.Arguments, "arguments restitués");
+        Assert.True(app.Enabled, "état coché restitué");
         Assert.True(!app.WatchChildren, "surveillance restituée");
         Assert.True(app.LaunchInBackground, "lancement en arrière-plan restitué");
-        Assert.True(loaded.Apps is null, "champ hérité non sérialisé");
     }
 
     private void LoadCorruptedFileReturnsDefaultSettings()
@@ -111,7 +128,7 @@ public sealed class SettingsStoreTests : IDisposable
 
         var settings = new SettingsStore(SettingsPath).Load();
 
-        Assert.Equal(3, settings.Profiles.Count, "fichier corrompu toléré, profils par défaut");
+        Assert.Equal(0, settings.Apps.Count, "fichier corrompu toléré");
     }
 
     private void LaunchDelayMsIsClampedToValidRange()
@@ -123,12 +140,6 @@ public sealed class SettingsStoreTests : IDisposable
         settings.LaunchDelayMs = 999999;
 
         Assert.Equal(AppSettings.MaxLaunchDelayMs, settings.LaunchDelayMs, "délai plafonné");
-    }
-
-    private static AppEntry AssertSingle(List<AppEntry> list, string message)
-    {
-        Assert.Equal(1, list.Count, message);
-        return list[0];
     }
 
     public void Dispose()
