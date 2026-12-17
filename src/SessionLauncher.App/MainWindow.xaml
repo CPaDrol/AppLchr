@@ -58,6 +58,11 @@
                     Click="BtnAdd_Click" Margin="0,0,10,6">
                 Ajouter
             </Button>
+            <Button x:Name="BtnSave" Style="{StaticResource ModernButton}"
+                    Click="BtnSave_Click" Margin="0,0,10,6"
+                    ToolTip="La liste est aussi enregistrée automatiquement après chaque modification.">
+                Enregistrer
+            </Button>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,6">
                 <TextBlock Text="Délai entre lancements (ms) :"
                            VerticalAlignment="Center"
@@ -92,6 +97,7 @@
                             <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}"
                                       VerticalAlignment="Center" Margin="0,0,14,0"
                                       Style="{StaticResource ModernCheckBox}"
+                                      Checked="ChkEnabled_Changed" Unchecked="ChkEnabled_Changed"
                                       ToolTip="Inclure cette application dans « Lancer tout »" />
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">

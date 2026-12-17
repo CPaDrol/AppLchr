@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private SessionManager? _session;
     private bool _busy;
     private bool _loadingProfiles;
+    private bool _syncingApps;
 
     private Point _dragStartPoint;
     private AppEntry? _dragItem;
@@ -171,6 +172,7 @@ public partial class MainWindow : Window
         {
             Apps.Add(app);
             SaveSettings();
+            UpdateButtons();
             UpdateStatus();
         }
     }
@@ -186,6 +188,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true)
         {
             SaveSettings();
+            UpdateButtons();
         }
     }
 
@@ -208,6 +211,7 @@ public partial class MainWindow : Window
 
         Apps.Remove(app);
         SaveSettings();
+        UpdateButtons();
         UpdateStatus();
     }
 
@@ -267,16 +271,15 @@ public partial class MainWindow : Window
 
     private void ReloadAppsFromProfile()
     {
+        _syncingApps = true;
         Apps.Clear();
         foreach (var app in CurrentProfile().Apps)
         {
             Apps.Add(app);
         }
 
-        if (!_busy)
-        {
-            BtnLaunchAll.IsEnabled = Apps.Any(a => a.Enabled);
-        }
+        _syncingApps = false;
+        UpdateButtons();
     }
 
     private void CmbProfiles_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -360,6 +363,24 @@ public partial class MainWindow : Window
         RefreshProfileItems();
         SaveSettings();
         ReloadAppsFromProfile();
+    }
+
+    private void BtnSave_Click(object sender, RoutedEventArgs e)
+    {
+        SaveSettings();
+        StatusText.Text = "Liste enregistrée — profil « " + CurrentProfile().Name + " » (" + Apps.Count + " application(s)).";
+        StatusDot.Fill = (Brush)FindResource("BrushSuccess");
+    }
+
+    private void ChkEnabled_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncingApps || !IsLoaded)
+        {
+            return;
+        }
+
+        UpdateButtons();
+        SaveSettings();
     }
 
     private void TxtDelay_LostFocus(object sender, RoutedEventArgs e)
@@ -560,12 +581,19 @@ public partial class MainWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        BtnLaunchAll.IsEnabled = !busy && Apps.Any(a => a.Enabled);
-        BtnAdd.IsEnabled = !busy;
+        UpdateButtons();
         if (!busy)
         {
             UpdateStatus();
         }
+    }
+
+    private void UpdateButtons()
+    {
+        BtnLaunchAll.IsEnabled = !_busy && Apps.Any(a => a.Enabled);
+        BtnKillAll.IsEnabled = !_busy && _session is { IsSessionActive: true };
+        BtnAdd.IsEnabled = !_busy;
+        BtnSave.IsEnabled = !_busy;
     }
 
     private void ShowInfo(string message) => MessageBox.Show(this, message, "Session Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
