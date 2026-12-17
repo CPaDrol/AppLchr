@@ -15,7 +15,9 @@ les applications lancées ainsi que leurs processus liés.
   après le lancement, puis à la fermeture via l'arbre de processus).
 - **Réordonnancement** : glisser-déposer d'une ligne, ou boutons ▲ / ▼.
 - **Par application** : lancement individuel (▶), modification (✎), suppression (✕),
-  case à cocher pour l'inclure ou non dans « Lancer tout ».
+  case à cocher pour l'inclure ou non dans « Lancer tout »,
+  et option **« Lancer en arrière-plan »** (le processus démarre avec sa fenêtre
+  masquée ; certaines applications ignorent ce réglage et s'affichent quand même).
 - **Portabilité** : un seul fichier `SessionLauncher.exe`, sans installation ;
   la configuration est enregistrée dans `session-launcher.json`, à côté de l'exécutable
   (ou dans `%APPDATA%\SessionLauncher\` si le dossier n'est pas accessible en écriture).
@@ -70,7 +72,8 @@ les réglages (ordre, cases cochées, délai) sont conservés par profil.
           "Arguments": "",
           "WorkingDirectory": "",
           "Enabled": true,
-          "WatchChildren": true
+          "WatchChildren": true,
+          "LaunchInBackground": false
         }
       ]
     },
